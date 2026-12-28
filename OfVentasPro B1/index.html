@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OfVentasPro B1 • Ofertas de Venta (SAP Service Layer)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            navy: {
+              800: '#1e293b',
+              900: '#0f172a',
+              950: '#090d16'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="src/styles.css" />
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Navbar Superior Fija -->
+  <header class="sticky top-0 z-40 bg-slate-900 text-white shadow-md border-b border-slate-800">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+        <!-- Logo y Título -->
+        <div class="flex items-center gap-3 cursor-pointer" onclick="switchView('dashboard')">
+          <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center shadow-inner">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight leading-none">OfVentasPro <span class="text-indigo-400">B1</span></h1>
+            <p class="text-[11px] text-slate-400 font-medium mt-0.5">Service Layer • /b1s/v1/Quotations</p>
+          </div>
+        </div>
+
+        <!-- Navegación Central -->
+        <nav class="flex items-center gap-1 bg-slate-800/80 p-1 rounded-lg border border-slate-700/70">
+          <button id="nav-dashboard" onclick="switchView('dashboard')" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-all bg-indigo-600 text-white shadow-sm">
+            Panel Inicial
+          </button>
+          <button id="nav-form" onclick="switchView('form')" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-700/60">
+            Nueva Oferta de Ventas
+          </button>
+        </nav>
+
+        <!-- Estado de Conexión SAP B1 Service Layer -->
+        <div class="flex items-center gap-2">
+          <button onclick="openLastJsonModal()" title="Ver último JSON enviado" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 transition-colors">
+            <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+            </svg>
+            Último JSON
+          </button>
+          <button id="btn-connection-status" onclick="simulateReconnect()" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-950/80 hover:bg-emerald-900/70 border border-emerald-700/60 text-xs font-medium text-emerald-300 transition-colors" title="Clic para simular reconexión / Login Service Layer">
+            <span id="conn-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="conn-text" class="truncate max-w-[175px] sm:max-w-none">Conectado • SBO_BD_PROD</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ================= VISTA 1: PANEL INICIAL (DASHBOARD) ================= -->
+    <section id="view-dashboard" class="space-y-6 animate-fade-in">
+      <!-- Encabezado de vista -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Panel de Ofertas de Venta</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Gestión y sincronización en tiempo real con SAP Business One Service Layer.</p>
+        </div>
+        <button onclick="prepareNewOffer()" class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm px-4 py-2.5 rounded-xl shadow-sm transition-all active:scale-[0.98]">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          Crear Nueva Oferta
+        </button>
+      </div>
+
+      <!-- Tarjetas KPI -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Ofertas Creadas Hoy</p>
+            <div class="p-2 rounded-lg bg-indigo-50 text-indigo-600">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+              </svg>
+            </div>
+          </div>
+          <p id="kpi-count" class="text-3xl font-bold text-slate-900 mt-3">5</p>
+          <p class="text-xs text-emerald-600 font-medium mt-1 flex items-center gap-1">
+            <span>↑</span> 100% sincronizadas o listas
+          </p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Valor Cotizado (COP / USD)</p>
+            <div class="p-2 rounded-lg bg-blue-50 text-blue-600">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+            </div>
+          </div>
+          <p id="kpi-total-cop" class="text-2xl font-bold text-slate-900 mt-3 truncate">$0 COP</p>
+          <p id="kpi-total-usd" class="text-xs text-slate-500 font-medium mt-1">USD: $0.00 • EUR: €0.00</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Artículos en Catálogo</p>
+            <div class="p-2 rounded-lg bg-amber-50 text-amber-600">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
+              </svg>
+            </div>
+          </div>
+          <p id="kpi-catalog" class="text-3xl font-bold text-slate-900 mt-3">8</p>
+          <p class="text-xs text-slate-500 mt-1">Dril, Popelina, Denim, Pima, Jersey...</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Estado Service Layer</p>
+            <div class="p-2 rounded-lg bg-emerald-50 text-emerald-600">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-2 mt-3">
+            <p id="kpi-latency" class="text-3xl font-bold text-emerald-600">118 ms</p>
+            <span class="text-xs font-medium text-slate-400">latencia</span>
+          </div>
+          <p id="kpi-session" class="text-xs text-slate-500 mt-1 truncate">B1SESSION: 8f9a-42cd-91e0</p>
+        </div>
+      </div>
+
+      <!-- Tabla de Ofertas de Venta Recientes -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Ofertas de Venta Recientes</h3>
+            <p class="text-xs text-slate-500">Haz clic en inspeccionar para ver el detalle o el Payload JSON de SAP B1.</p>
+          </div>
+          <div class="relative w-full sm:w-80">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+            </svg>
+            <input id="dashboard-search" type="text" oninput="renderDashboardTable()" placeholder="Buscar por DocNum, SN, vendedor o tela..." class="w-full pl-9 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-left border-collapse min-w-[900px]">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-4">DocNum</th>
+                <th class="py-3 px-3">Prefijo</th>
+                <th class="py-3 px-3">Código SN</th>
+                <th class="py-3 px-3">Nombre SN</th>
+                <th class="py-3 px-3">Empleado de Ventas</th>
+                <th class="py-3 px-3">Fecha</th>
+                <th class="py-3 px-3">Moneda</th>
+                <th class="py-3 px-3 text-right">Total</th>
+                <th class="py-3 px-3 text-center">Estado</th>
+                <th class="py-3 px-4 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="dashboard-table-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Se llena dinámicamente con JS -->
+            </tbody>
+          </table>
+        </div>
+        <div id="dashboard-empty" class="hidden py-12 text-center text-slate-400 text-sm">
+          No se encontraron ofertas de venta que coincidan con la búsqueda.
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VISTA 2: FORMULARIO NUEVA OFERTA ================= -->
+    <section id="view-form" class="hidden space-y-6 animate-fade-in">
+      <!-- Barra superior del formulario -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <button onclick="switchView('dashboard')" class="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-800 mb-1">
+            ← Volver al Panel Inicial
+          </button>
+          <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Nueva Oferta de Ventas</h2>
+          <p class="text-sm text-slate-500">Endpoint destino: <code class="bg-slate-200/70 px-1.5 py-0.5 rounded text-xs font-mono text-slate-800">POST /b1s/v1/Quotations</code></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="resetForm()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors">
+            Limpiar
+          </button>
+          <button type="button" onclick="loadSampleOffer()" class="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-medium transition-colors">
+            Cargar Ejemplo
+          </button>
+        </div>
+      </div>
+
+      <!-- SECCIÓN CABECERA -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-5">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+            <h3 class="text-base font-bold text-slate-900">Cabecera del Documento</h3>
+          </div>
+          <span class="text-xs text-slate-400">Campos con * son obligatorios</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          <!-- Código SN -->
+          <div>
+            <label for="cardCode" class="block text-xs font-semibold text-slate-700 mb-1.5">Código SN <span class="text-rose-500">*</span> <span class="text-slate-400 font-normal">(CardCode)</span></label>
+            <select id="cardCode" onchange="onBusinessPartnerChange()" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+              <option value="">-- Seleccionar Socio de Negocio --</option>
+            </select>
+          </div>
+
+          <!-- Nombre SN -->
+          <div>
+            <label for="cardName" class="block text-xs font-semibold text-slate-700 mb-1.5">Nombre SN <span class="text-rose-500">*</span> <span class="text-slate-400 font-normal">(CardName)</span></label>
+            <input id="cardName" type="text" placeholder="Se autocompleta al elegir Código SN" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all" />
+          </div>
+
+          <!-- Persona de Contacto -->
+          <div>
+            <label for="contactPerson" class="block text-xs font-semibold text-slate-700 mb-1.5">Persona de Contacto <span class="text-slate-400 font-normal">(ContactPersonCode)</span></label>
+            <input id="contactPerson" type="text" placeholder="Ej. Claudia Marcela Restrepo" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all" />
+          </div>
+
+          <!-- Empleado de Ventas -->
+          <div>
+            <label for="salesEmployee" class="block text-xs font-semibold text-slate-700 mb-1.5">Empleado de Ventas <span class="text-rose-500">*</span> <span class="text-slate-400 font-normal">(SalesEmployeeCode)</span></label>
+            <select id="salesEmployee" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+              <option value="">-- Seleccionar Vendedor --</option>
+            </select>
+          </div>
+
+          <!-- Usuario Creador -->
+          <div>
+            <label for="userCreator" class="block text-xs font-semibold text-slate-700 mb-1.5">Usuario Creador <span class="text-slate-400 font-normal">(U_UsuarioCreador)</span></label>
+            <input id="userCreator" type="text" value="d.martinez" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all" />
+          </div>
+
+          <!-- Prefijo -->
+          <div>
+            <label for="docPrefix" class="block text-xs font-semibold text-slate-700 mb-1.5">Prefijo <span class="text-rose-500">*</span> <span class="text-slate-400 font-normal">(Series / U_Prefijo)</span></label>
+            <select id="docPrefix" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+              <option value="OFT-">OFT- (Oferta Nacional)</option>
+              <option value="COT-">COT- (Cotización Especial)</option>
+              <option value="EXP-">EXP- (Exportación)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECCIÓN DETALLE -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-5 sm:px-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">2</span>
+            <h3 class="text-base font-bold text-slate-900">Detalle de Artículos Textiles</h3>
+            <span id="lines-count-badge" class="ml-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">1 línea</span>
+          </div>
+          <button type="button" onclick="addLine()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+            </svg>
+            Agregar Línea de Artículo
+          </button>
+        </div>
+
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-left border-collapse min-w-[1250px]">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-3 w-[170px]">Número Art *<br><span class="text-[10px] font-normal normal-case">(ItemCode)</span></th>
+                <th class="py-3 px-2 w-[210px]">Descripción del artículo<br><span class="text-[10px] font-normal normal-case">(ItemDescription)</span></th>
+                <th class="py-3 px-2 w-[200px]">Nombre Alternativo<br><span class="text-[10px] font-normal normal-case">(U_NombreAlt)</span></th>
+                <th class="py-3 px-2 w-[90px]">Moneda<br><span class="text-[10px] font-normal normal-case">(Currency)</span></th>
+                <th class="py-3 px-2 w-[140px]">Precio Empaque Completo<br><span class="text-[10px] font-normal normal-case">(U_PrecioEmpCompleto)</span></th>
+                <th class="py-3 px-2 w-[135px]">Precio Reempaque<br><span class="text-[10px] font-normal normal-case">(U_PrecioReempaque)</span></th>
+                <th class="py-3 px-2 w-[180px]">Obs. Reempaque<br><span class="text-[10px] font-normal normal-case">(U_ObsReempaque)</span></th>
+                <th class="py-3 px-2 w-[180px]">Obs. Internas<br><span class="text-[10px] font-normal normal-case">(U_ObsInternas)</span></th>
+                <th class="py-3 px-3 w-[56px] text-center">Quitar</th>
+              </tr>
+            </thead>
+            <tbody id="lines-tbody" class="divide-y divide-slate-100 text-sm align-top">
+              <!-- Se generan dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- RESUMEN Y BARRA DE ACCIONES -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <!-- Totales -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-8">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Líneas Totales</p>
+            <p id="summary-lines" class="text-xl font-bold text-slate-900 mt-0.5">1</p>
+          </div>
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Suma Emp. Completo</p>
+            <p id="summary-emp-total" class="text-xl font-bold text-indigo-700 mt-0.5">$0.00</p>
+          </div>
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Suma Reempaque</p>
+            <p id="summary-reemp-total" class="text-xl font-bold text-slate-800 mt-0.5">$0.00</p>
+          </div>
+        </div>
+
+        <!-- Botones de Acción -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <button type="button" onclick="openFormJsonModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition-colors">
+            <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+            </svg>
+            Ver Payload JSON (Service Layer)
+          </button>
+          <button id="btn-submit-sap" type="button" onclick="submitQuotationToSAP()" class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition-all active:scale-[0.98]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+            </svg>
+            <span>Enviar Oferta a SAP B1</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Inspección JSON / Detalle -->
+  <div id="json-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden animate-fade-in">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 id="modal-title" class="text-sm sm:text-base font-bold">Payload JSON • SAP B1 Service Layer</h3>
+          <p id="modal-subtitle" class="text-xs text-slate-400">POST /b1s/v1/Quotations</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="copyModalJson()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-indigo-300 transition-colors">
+            Copiar JSON
+          </button>
+          <button onclick="closeJsonModal()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors" aria-label="Cerrar">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="p-5 overflow-auto bg-slate-950 custom-scrollbar flex-1">
+        <pre id="modal-json-content" class="text-xs sm:text-[13px] leading-relaxed font-mono text-emerald-400 whitespace-pre"></pre>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeJsonModal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenedor de Notificaciones Toast -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <script src="src/app.js"></script>
+</body>
+</html>
